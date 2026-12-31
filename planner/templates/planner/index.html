@@ -1,0 +1,66 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel Route · US trip planner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" id="leaflet-css" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="{% static 'planner/map.css' %}">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="{% static 'planner/map.js' %}"></script>
+</head>
+<body>
+  <header>
+    <h1><svg viewBox="0 0 42 42" width="42" height="42" aria-hidden="true">
+      <rect x="1" y="1" width="40" height="40" rx="12" fill="#124acc"/>
+      <path d="M11 30h13a5 5 0 0 0 0-10h-6a5 5 0 0 1 0-10h13m-4-4 4 4-4 4" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="11" cy="30" r="4" fill="#ffbc3b"/>
+    </svg>Fuel Route</h1>
+    <form id="planner" action="/" method="get">
+      <label><span>Start</span><input name="start" maxlength="100" required placeholder="Los Angeles, CA" autocomplete="off"></label>
+      <label><span>Finish</span><input name="finish" maxlength="100" required placeholder="Chicago, IL" autocomplete="off"></label>
+      <button id="submit">Plan route <span aria-hidden="true">→</span></button>
+    </form>
+  </header>
+  <main>
+    <section class="map-panel" aria-label="Route map">
+      <div id="map"></div>
+      <button type="button" id="fit" hidden>Full route</button>
+      <p id="map-notice" role="status" hidden></p>
+    </section>
+    <section class="sidebar" aria-label="Trip itinerary">
+      <div class="content">
+        <p id="status" role="status" aria-live="polite"></p>
+        <div id="welcome">
+          <h2>Plan your fuel stops</h2>
+          <p>Enter two US cities with states or five-digit ZIP codes. The route starts and ends near the center of each location.</p>
+          <button class="example" type="button" data-start="Los Angeles, CA" data-finish="Chicago, IL">Los Angeles to Chicago <span>↗</span></button>
+          <button class="example" type="button" data-start="Chicago, IL" data-finish="Milwaukee, WI">Chicago to Milwaukee <span>↗</span></button>
+        </div>
+        <div id="results" hidden>
+          <h2 id="title"></h2>
+          <p id="distance"></p>
+          <dl>
+            <div><dt>Starting fuel <small>estimate</small></dt><dd id="initial"></dd></div>
+            <div><dt>Fuel bought on the road</dt><dd id="cash"></dd></div>
+            <div class="total"><dt>Total fuel cost</dt><dd id="total"></dd></div>
+          </dl>
+          <p id="basis" class="note"></p>
+          <h3 id="stops-heading"></h3>
+          <ol id="stops" aria-labelledby="stops-heading"></ol>
+          <p id="routing" class="note"></p>
+        </div>
+      </div>
+      <footer>
+        <strong>500 mi range · 10 mpg · 50 gal at departure</strong>
+        <p>{% if counts %}{{ counts.matched }} of {{ counts.unique }} eligible US station IDs matched. {% else %}Price catalog unavailable. {% endif %}Only matched stops are considered. Prices are not live.</p>
+        <a href="https://project-osrm.org/">OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap">Fix the map</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://alltheplaces.xyz/">All The Places</a> (CC0)
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

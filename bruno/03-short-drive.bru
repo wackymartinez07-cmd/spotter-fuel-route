@@ -1,0 +1,49 @@
+meta {
+  name: Short drive
+  type: http
+  seq: 3
+}
+
+get {
+  url: http://127.0.0.1:8000/api/route/?start=Chicago, IL&finish=Milwaukee, WI
+  body: none
+  auth: none
+}
+
+params:query {
+  start: Chicago, IL
+  finish: Milwaukee, WI
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const body = res.getBody();
+  const calls = Number(res.getHeader('x-routing-calls'));
+  const cache = res.getHeader('x-route-cache');
+  test(`${cache} · ${calls} routing calls · ${res.getResponseTime()} ms`, function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(body.geometry.type).to.equal('LineString');
+    expect(body.geometry.coordinates.length).to.be.above(1);
+    expect(calls).to.equal(cache === 'HIT' ? 0 : 1);
+  });
+  test('Stops are ordered and every leg fits the tank', function () {
+    expect(body.stops.length).to.equal(0);
+    expect(body.en_route_cost_usd).to.equal('0.00');
+    let mile = 0;
+    for (const stop of body.stops) {
+      expect(stop.mile).to.be.above(mile);
+      expect(stop.mile - mile).to.be.at.most(500);
+      mile = stop.mile;
+    }
+    expect(body.distance_miles - mile).to.be.within(0, 500);
+  });
+  test('Total includes starting fuel and purchases', function () {
+    const cents = value => Math.round(Number(value) * 100);
+    const paid = body.stops.reduce((sum, stop) => sum + cents(stop.cost_usd), 0);
+    expect(paid).to.equal(cents(body.en_route_cost_usd));
+    expect(cents(body.total_fuel_cost_usd)).to.equal(cents(body.starting_fuel.cost_usd) + paid);
+  });
+}

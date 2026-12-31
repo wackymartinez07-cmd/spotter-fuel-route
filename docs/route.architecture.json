@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How Fuel Route keeps every leg within 500 miles",
+    "output": "route.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {"label": "Client"},
+        "backend": {"label": "Python logic"},
+        "database": {"label": "Local file"},
+        "external": {"label": "Inputs and provider"},
+        "messagebus": {"label": "API response"}
+      }
+    }
+  },
+  "layout": {"mode": "auto"},
+  "components": [
+    {"id": "inputs", "type": "external", "label": "Private CSV", "sublabel": "+ public locations", "pos": [55, 55], "size": [138, 64]},
+    {"id": "catalog", "type": "database", "label": "Local catalog", "sublabel": "US places + pumps", "pos": [306, 55], "size": [148, 64]},
+    {"id": "client", "type": "frontend", "label": "Bruno or map", "sublabel": "Start and finish", "pos": [55, 224], "size": [138, 64]},
+    {"id": "lookup", "type": "backend", "label": "Django API", "sublabel": "Local lookup + cache", "pos": [306, 224], "size": [148, 64]},
+    {"id": "osrm", "type": "external", "label": "OSRM", "sublabel": "Driving directions", "pos": [553, 55], "size": [150, 64]},
+    {"id": "road", "type": "backend", "label": "Route request", "sublabel": "Coordinates only", "pos": [553, 224], "size": [150, 64]},
+    {"id": "choice", "type": "backend", "label": "Fuel choice", "sublabel": "2 mi corridor · price", "pos": [826, 224], "size": [150, 64]},
+    {"id": "check", "type": "backend", "label": "Check every leg", "sublabel": "Reprice final drive", "pos": [553, 400], "size": [150, 64]},
+    {"id": "result", "type": "messagebus", "label": "Priced route", "sublabel": "GeoJSON + itinerary", "pos": [306, 400], "size": [148, 64]},
+    {"id": "gap", "type": "messagebus", "label": "422 · No plan", "sublabel": "Coverage gap", "pos": [826, 400], "size": [150, 64]}
+  ],
+  "boundaries": [
+    {"kind": "region", "label": "One-time import", "wraps": ["inputs", "catalog"]},
+    {"kind": "region", "label": "One Django process", "wraps": ["lookup", "road", "choice", "check", "result", "gap"]}
+  ],
+  "connections": [
+    {"id": "import", "from": "inputs", "to": "catalog", "label": "Match offline"},
+    {"id": "startup", "from": "catalog", "to": "lookup", "label": "Load once"},
+    {"id": "request", "from": "client", "to": "lookup", "label": "GET /api/route/", "variant": "emphasis"},
+    {"id": "cached", "from": "lookup", "to": "result", "label": "Hit · 0 calls", "variant": "dashed"},
+    {"id": "direct", "from": "lookup", "to": "road", "label": "Miss · 1 call", "variant": "emphasis"},
+    {"id": "query", "from": "road", "to": "osrm", "label": "Waypoints", "labelDx": -40, "labelDy": -40},
+    {"id": "reply", "from": "osrm", "to": "road", "label": "Line + meters", "labelDx": 48, "labelDy": 65},
+    {"id": "trace", "from": "road", "to": "choice", "label": "Direct > 500 mi", "variant": "emphasis", "labelDy": -8},
+    {"id": "waypoints", "from": "choice", "to": "road", "label": "Via stops · +1", "variant": "emphasis", "labelDy": 24},
+    {"id": "via", "from": "check", "to": "road", "label": "Repair once · +1", "variant": "dashed", "labelDx": 56, "labelDy": -42},
+    {"id": "legs", "from": "road", "to": "check", "label": "Short or via", "labelDx": -48, "labelDy": 70},
+    {"id": "safe", "from": "check", "to": "result", "label": "Each ≤ 500 mi", "variant": "emphasis"},
+    {"id": "unsafe", "from": "check", "to": "gap", "label": "No safe plan", "variant": "dashed"}
+  ],
+  "cards": [
+    {"dot": "cyan", "title": "What leaves the machine?", "items": ["OSRM gets coordinates, never prices.", "A cached trip needs no routing call."]},
+    {"dot": "amber", "title": "Where to buy", "items": ["Start full. Up to 500 miles needs one call.", "Reach the next cheaper price or fill up."]},
+    {"dot": "emerald", "title": "What if a detour is too long?", "items": ["Try one combined repair, then reject any gap.", "Use the last drive for both the line and the bill."]}
+  ]
+}
